@@ -1,0 +1,60 @@
+---
+# Managed by Ansible (realtime.docker_nginx). Local changes are overwritten.
+name: {{ docker_nginx_project_name }}
+
+services:
+  nginx:
+    container_name: {{ docker_nginx_container_name }}
+    image: {{ docker_nginx_image }}:{{ docker_nginx_version }}
+    restart: {{ docker_nginx_restart_policy }}
+    security_opt:
+      - no-new-privileges:true
+{% if docker_nginx_ports | length > 0 %}
+
+    ports:
+{% for port in docker_nginx_ports %}
+      - {{ port | to_json }}
+{% endfor %}
+{% endif %}
+
+    volumes:
+      - ./conf.d:/etc/nginx/conf.d:ro
+{% for volume in docker_nginx_volumes %}
+      - {{ volume | to_json }}
+{% endfor %}
+{% if docker_nginx_env | length > 0 %}
+
+    environment:
+{% for key, value in docker_nginx_env.items() %}
+      {{ key }}: {{ (value | lower if value is boolean else value | string) | to_json }}
+{% endfor %}
+{% endif %}
+{% if docker_nginx_labels | length > 0 %}
+
+    labels:
+{% for key, value in docker_nginx_labels.items() %}
+      - {{ (key ~ '=' ~ value) | to_json }}
+{% endfor %}
+{% endif %}
+
+    logging:
+      driver: {{ docker_nginx_log_driver }}
+{% if docker_nginx_log_options | length > 0 %}
+      options:
+{% for key, value in docker_nginx_log_options.items() %}
+        {{ key }}: {{ value | to_json }}
+{% endfor %}
+{% endif %}
+{% if docker_nginx_networks | length > 0 %}
+
+    networks:
+{% for net in docker_nginx_networks %}
+      - {{ net }}
+{% endfor %}
+
+networks:
+{% for net in docker_nginx_networks %}
+  {{ net }}:
+    external: true
+{% endfor %}
+{% endif %}

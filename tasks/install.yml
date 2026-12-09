@@ -1,0 +1,50 @@
+---
+- name: Install | compose and conf.d directories
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "{{ docker_nginx_compose_dir_mode }}"
+  register: _docker_nginx_dirs
+  loop:
+    - "{{ docker_nginx_compose_dir }}"
+    - "{{ docker_nginx_compose_dir }}/conf.d"
+
+- name: Install | render conf.d files
+  ansible.builtin.copy:
+    content: "{{ item.value }}"
+    dest: "{{ docker_nginx_compose_dir }}/conf.d/{{ item.key }}"
+    owner: root
+    group: root
+    mode: "0644"
+  loop: "{{ docker_nginx_conf_d | dict2items }}"
+  loop_control:
+    label: "{{ item.key }}"
+  notify: Reload nginx
+
+# nginx loads every *.conf in conf.d, so a file the role no longer lists would
+# keep being served.
+- name: Install | find conf.d files the role does not manage
+  ansible.builtin.find:
+    paths: "{{ docker_nginx_compose_dir }}/conf.d"
+    patterns: "*.conf"
+    excludes: "{{ docker_nginx_conf_d.keys() | list }}"
+  register: _docker_nginx_stale_conf
+
+- name: Install | remove conf.d files the role does not manage
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: absent
+  loop: "{{ _docker_nginx_stale_conf.files }}"
+  loop_control:
+    label: "{{ item.path }}"
+  notify: Reload nginx
+
+- name: Install | render compose file
+  ansible.builtin.template:
+    src: compose.yml.j2
+    dest: "{{ docker_nginx_compose_dir }}/compose.yml"
+    owner: root
+    group: root
+    mode: "0644"

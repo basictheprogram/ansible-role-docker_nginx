@@ -1,0 +1,101 @@
+---
+argument_specs:
+  main:
+    short_description: Deploy nginx as a Docker Compose service
+    description:
+      - Creates the Docker networks, renders the conf.d files and the compose
+        file, brings the project up with docker compose, tests and reloads the
+        configuration when it changes, and waits for a health URL. Does not
+        install Docker.
+    options:
+      docker_nginx_image:
+        type: str
+        default: "nginx"
+        description: >-
+          Container image.
+      docker_nginx_version:
+        type: str
+        default: "stable"
+        description: >-
+          Image tag. The default follows the stable release line; pin an exact tag for reproducible deploys. The role pulls only a missing image, so a host keeps its image until it is pulled again.
+      docker_nginx_container_name:
+        type: str
+        default: "nginx"
+        description: >-
+          Container name.
+      docker_nginx_restart_policy:
+        type: str
+        default: "unless-stopped"
+        description: >-
+          Docker restart policy.
+      docker_nginx_project_name:
+        type: str
+        default: "nginx"
+        description: >-
+          Compose project name. Lowercase letters, digits, '-' or '_'.
+      docker_nginx_compose_dir:
+        type: str
+        default: "/opt/nginx"
+        description: >-
+          Directory holding compose.yml and conf.d/.
+      docker_nginx_compose_dir_mode:
+        type: str
+        default: "0755"
+        description: >-
+          Mode of the compose directory and conf.d/.
+      docker_nginx_networks:
+        type: list
+        elements: str
+        default: []
+        description: >-
+          Docker networks the container joins. The role creates each one that is missing and never removes any.
+      docker_nginx_ports:
+        type: list
+        elements: str
+        default: ["80:80"]
+        description: >-
+          Compose port mappings such as "80:80" or "127.0.0.1:8080:80". An empty list publishes nothing. Docker-published ports bypass host firewalls such as ufw.
+      docker_nginx_conf_d:
+        type: dict
+        description: >-
+          Files rendered into conf.d/, as {file name ending in .conf - content}. Setting it replaces the default, which serves a static page and a /healthz endpoint on port 80. A .conf file on the host that is not listed is removed.
+      docker_nginx_volumes:
+        type: list
+        elements: str
+        default: []
+        description: >-
+          Extra bind mounts or named volumes in compose short syntax, for example static content or certificates.
+      docker_nginx_env:
+        type: dict
+        default: {}
+        description: >-
+          Container environment. Visible in compose.yml, so keep secrets out.
+      docker_nginx_labels:
+        type: dict
+        default: {}
+        description: >-
+          Extra container labels.
+      docker_nginx_log_driver:
+        type: str
+        default: "json-file"
+        description: >-
+          Docker logging driver.
+      docker_nginx_log_options:
+        type: dict
+        description: >-
+          Logging driver options. The default rotates json-file logs at 10m, keeping 3 files.
+      docker_nginx_verify_ready:
+        type: bool
+        default: true
+        description: >-
+          Wait for docker_nginx_verify_url to answer 200 after the container starts.
+      docker_nginx_verify_url:
+        type: str
+        default: "http://127.0.0.1/healthz"
+        description: >-
+          URL requested from the host. Change it when docker_nginx_ports or docker_nginx_conf_d no longer serve /healthz on port 80.
+      docker_nginx_verify_timeout:
+        type: int
+        default: 60
+        description: >-
+          Seconds to keep retrying the verification URL.

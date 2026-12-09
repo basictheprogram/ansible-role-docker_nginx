@@ -1,0 +1,26 @@
+---
+dependencies: []
+
+galaxy_info:
+  namespace: realtime
+  role_name: docker_nginx
+  author: "Bob Tanner"
+  company: "Real Time Enterprises, Inc."
+  issue_tracker_url: "https://github.com/basictheprogram/ansible-role-docker_nginx/issues"
+  description: >-
+    Deploys the official nginx Docker image as a Docker Compose service on a
+    single host. Creates the Docker networks it joins, renders the conf.d
+    configuration and the compose file, tests and reloads the configuration
+    when it changes, and waits for a health URL. Does not install Docker.
+    Supports Debian (trixie) and Ubuntu (noble, resolute).
+  license: "MIT"
+  min_ansible_version: "2.20"
+  galaxy_tags:
+    - nginx
+    - webserver
+    - proxy
+    - docker
+    - compose
+    - containers
+    - ubuntu
+    - debian

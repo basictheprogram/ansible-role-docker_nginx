@@ -1,0 +1,27 @@
+---
+# nginx -s reload only signals the master process and exits 0 even when the new
+# configuration is invalid, so test it first. If the test fails the handler
+# stops and the running configuration keeps serving. Skipped when compose has
+# just (re)created the container, which already loaded the new files.
+- name: Test nginx configuration
+  community.docker.docker_container_exec:
+    container: "{{ docker_nginx_container_name }}"
+    command: nginx -t
+  changed_when: false
+  listen: Reload nginx
+  when:
+    - _docker_nginx_docker_check.rc | default(1) == 0
+    - not (_docker_nginx_up.changed | default(false))
+    - not ansible_check_mode
+  tags: molecule-notest
+
+- name: Reload nginx configuration
+  community.docker.docker_container_exec:
+    container: "{{ docker_nginx_container_name }}"
+    command: nginx -s reload
+  listen: Reload nginx
+  when:
+    - _docker_nginx_docker_check.rc | default(1) == 0
+    - not (_docker_nginx_up.changed | default(false))
+    - not ansible_check_mode
+  tags: molecule-notest

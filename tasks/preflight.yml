@@ -1,0 +1,97 @@
+---
+- name: Preflight | ansible-core version
+  ansible.builtin.assert:
+    that:
+      - ansible_version.full is version('2.20', '>=')
+    fail_msg: "realtime.docker_nginx requires ansible-core >= 2.20, found {{ ansible_version.full }}"
+    quiet: true
+
+- name: Preflight | supported OS family
+  ansible.builtin.assert:
+    that:
+      - ansible_facts['os_family'] == 'Debian'
+    fail_msg: "realtime.docker_nginx supports Debian and Ubuntu, found {{ ansible_facts['os_family'] }}"
+    quiet: true
+
+- name: Preflight | project name, image and tag
+  ansible.builtin.assert:
+    that:
+      - docker_nginx_project_name is match('^[a-z0-9][a-z0-9_-]*$')
+      - docker_nginx_image | length > 0
+      - docker_nginx_version | string | length > 0
+    fail_msg: >-
+      docker_nginx_project_name must be lowercase letters, digits, '-' or '_'
+      and docker_nginx_image and docker_nginx_version must not be empty
+    quiet: true
+
+- name: Preflight | networks, ports, volumes, env, labels and log options have the right shape
+  ansible.builtin.assert:
+    that:
+      - docker_nginx_networks is sequence
+      - docker_nginx_networks is not string
+      - docker_nginx_ports is sequence
+      - docker_nginx_ports is not string
+      - docker_nginx_volumes is sequence
+      - docker_nginx_volumes is not string
+      - docker_nginx_env is mapping
+      - docker_nginx_labels is mapping
+      - docker_nginx_log_options is mapping
+      - docker_nginx_conf_d is mapping
+      - docker_nginx_verify_ready is boolean
+    fail_msg: >-
+      docker_nginx_networks, docker_nginx_ports and docker_nginx_volumes must be lists; docker_nginx_env,
+      docker_nginx_labels, docker_nginx_log_options and docker_nginx_conf_d must be mappings;
+      docker_nginx_verify_ready must be true or false
+    quiet: true
+
+- name: Preflight | port mappings
+  ansible.builtin.assert:
+    that:
+      - docker_nginx_port is string
+      - docker_nginx_port is match('^([0-9a-fA-F.:\[\]]+:)?[0-9]{1,5}:[0-9]{1,5}(/(tcp|udp))?$')
+    fail_msg: >-
+      docker_nginx_ports entries must be strings like "80:80" or "127.0.0.1:8080:80",
+      got '{{ docker_nginx_port }}'
+    quiet: true
+  loop: "{{ docker_nginx_ports }}"
+  loop_control:
+    loop_var: docker_nginx_port
+
+- name: Preflight | conf.d file names and contents
+  ansible.builtin.assert:
+    that:
+      - item.key is match('^[A-Za-z0-9][A-Za-z0-9._-]*\.conf$')
+      - item.value is string
+    fail_msg: >-
+      docker_nginx_conf_d keys must be plain file names ending in .conf (letters, digits,
+      '.', '_' or '-') and values must be strings, got '{{ item.key }}'
+    quiet: true
+  loop: "{{ docker_nginx_conf_d | dict2items }}"
+  loop_control:
+    label: "{{ item.key }}"
+
+- name: Preflight | verification URL
+  ansible.builtin.assert:
+    that:
+      - docker_nginx_verify_url is string
+      - docker_nginx_verify_url is match('^https?://')
+      - docker_nginx_verify_timeout | int > 0
+    fail_msg: "docker_nginx_verify_url must be an http:// or https:// URL and docker_nginx_verify_timeout a positive number"
+    quiet: true
+  when: docker_nginx_verify_ready | bool
+
+- name: Preflight | Docker is available
+  ansible.builtin.command: docker info
+  register: _docker_nginx_docker_check
+  changed_when: false
+  failed_when: false
+  tags: molecule-notest
+
+- name: Preflight | fail clearly when Docker is missing
+  ansible.builtin.fail:
+    msg: >-
+      Docker does not appear to be installed or running on this host. This role
+      does not install Docker; install Docker Engine with the Compose v2 plugin
+      first.
+  when: _docker_nginx_docker_check.rc | default(0) != 0
+  tags: molecule-notest

@@ -1,0 +1,17 @@
+---
+# Skipped when docker_nginx_verify_ready is false, for a host where nothing answers on
+# the verification URL (for example docker_nginx_ports is empty).
+- name: Verify | wait for nginx to answer
+  ansible.builtin.uri:
+    url: "{{ docker_nginx_verify_url }}"
+    status_code: 200
+    return_content: false
+  register: _docker_nginx_health
+  until: _docker_nginx_health.status | default(0) == 200
+  retries: "{{ (docker_nginx_verify_timeout | int / 5) | int }}"
+  delay: 5
+  changed_when: false
+  when:
+    - docker_nginx_verify_ready | bool
+    - not ansible_check_mode
+  tags: molecule-notest

@@ -1,0 +1,77 @@
+---
+# Container ------------------------------------------------------------------
+docker_nginx_image: nginx
+# The official image's "stable" tag follows the stable release line. Pin an exact
+# tag (for example 1.28-alpine) for reproducible deploys. The role pulls only a
+# missing image, so a host keeps its current image until it is pulled again.
+docker_nginx_version: stable
+docker_nginx_container_name: nginx
+docker_nginx_restart_policy: unless-stopped
+# Compose project name.
+docker_nginx_project_name: nginx
+docker_nginx_compose_dir: /opt/nginx
+docker_nginx_compose_dir_mode: "0755"
+
+# Networks ---------------------------------------------------------------------
+# Docker networks the container joins, for example one shared with a backend it
+# proxies to. The role creates each one that is missing and never removes any.
+docker_nginx_networks: []
+
+# Network exposure -------------------------------------------------------------
+# Compose port mappings. Docker-published ports bypass host firewalls such as
+# ufw: bind to an address ("127.0.0.1:8080:80") or restrict access upstream.
+# Set to [] to publish nothing and reach nginx only over docker_nginx_networks. For
+# TLS, add "443:443" and mount the certificates with docker_nginx_volumes.
+docker_nginx_ports:
+  - "80:80"
+
+# Configuration ----------------------------------------------------------------
+# Files rendered into conf.d/ and mounted read-only at /etc/nginx/conf.d. The key
+# is the file name (it must end in .conf) and the value is its content. Setting
+# this variable replaces the default below, and a .conf file on the host that is
+# not listed here is removed. After a change the role tests the configuration
+# and reloads nginx without restarting the container.
+docker_nginx_conf_d:
+  default.conf: |
+    server {
+        listen 80 default_server;
+        listen [::]:80 default_server;
+        server_name _;
+
+        location = /healthz {
+            access_log off;
+            default_type text/plain;
+            return 200 "ok\n";
+        }
+
+        location / {
+            root /usr/share/nginx/html;
+            index index.html index.htm;
+        }
+    }
+
+# Extra bind mounts or named volumes, in compose short syntax, for example
+# static content or certificates:
+#   - /srv/www:/usr/share/nginx/html:ro
+#   - /etc/ssl/example:/etc/nginx/certs:ro
+docker_nginx_volumes: []
+
+# Environment for the container. Visible in compose.yml, so keep secrets out.
+docker_nginx_env: {}
+
+# Extra container labels (for example Traefik labels).
+docker_nginx_labels: {}
+
+# Logging ----------------------------------------------------------------------
+# The default driver with rotation, so container logs cannot fill the disk.
+docker_nginx_log_driver: json-file
+docker_nginx_log_options:
+  max-size: "10m"
+  max-file: "3"
+
+# Verification -----------------------------------------------------------------
+# After the container starts, GET this URL from the host until it answers 200.
+# Change it when docker_nginx_ports or docker_nginx_conf_d no longer serve /healthz on port 80.
+docker_nginx_verify_ready: true
+docker_nginx_verify_url: "http://127.0.0.1/healthz"
+docker_nginx_verify_timeout: 60

@@ -1,0 +1,11 @@
+---
+# A listed network may be shared with other containers. state: present is a
+# no-op for one that exists, and nothing here ever removes a network.
+- name: Network | create Docker networks
+  community.docker.docker_network:
+    name: "{{ docker_nginx_network }}"
+    state: present
+  loop: "{{ docker_nginx_networks }}"
+  loop_control:
+    loop_var: docker_nginx_network
+  tags: molecule-notest

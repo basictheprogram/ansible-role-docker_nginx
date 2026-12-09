@@ -1,0 +1,132 @@
+---
+- name: Converge
+  hosts: all
+  pre_tasks:
+    - name: Update apt cache
+      ansible.builtin.apt:
+        update_cache: true
+        cache_valid_time: 3600
+        force_apt_get: true
+      changed_when: false
+      when: ansible_facts.os_family == 'Debian'
+
+    # A conf.d file the role no longer lists must be removed. Seeded once: the
+    # marker keeps later runs from recreating the file the role removes, so the
+    # second converge reports no change.
+    - name: Stale conf | create conf.d
+      ansible.builtin.file:
+        path: /opt/nginx/conf.d
+        state: directory
+        mode: "0755"
+
+    - name: Stale conf | marker
+      ansible.builtin.copy:
+        content: ""
+        dest: /opt/nginx/conf.d/.seeded
+        force: false
+        mode: "0644"
+      register: _stale_marker
+
+    - name: Stale conf | file from a previous configuration
+      ansible.builtin.copy:
+        content: "# stale\n"
+        dest: /opt/nginx/conf.d/stale.conf
+        mode: "0644"
+      when: _stale_marker is changed  # noqa: no-handler
+
+  vars:
+    # nginx is never started in molecule (the docker tasks are tagged
+    # molecule-notest); only the rendered files are tested.
+    docker_nginx_version: 1.28-alpine
+    docker_nginx_ports:
+      - "8080:80"
+      - "127.0.0.1:8443:443/tcp"
+    docker_nginx_networks:
+      - web
+    docker_nginx_volumes:
+      - /srv/www:/usr/share/nginx/html:ro
+    docker_nginx_env:
+      NGINX_ENTRYPOINT_QUIET_LOGS: 1
+      TZ: UTC
+    docker_nginx_labels:
+      example.enable: "true"
+    docker_nginx_log_options:
+      max-size: "5m"
+    docker_nginx_conf_d:
+      default.conf: |
+        server {
+            listen 80 default_server;
+            server_name example.test;
+            location = /healthz { return 200 "ok\n"; }
+        }
+      extra.conf: |
+        # a second managed file
+        map $http_upgrade $connection_upgrade { default upgrade; '' close; }
+
+  roles:
+    - role: realtime.docker_nginx
+
+  post_tasks:
+    - name: Render again with nothing optional configured
+      ansible.builtin.include_role:
+        name: realtime.docker_nginx
+        tasks_from: install.yml
+      vars:
+        docker_nginx_compose_dir: /opt/nginx-bare
+        docker_nginx_ports: []
+        docker_nginx_networks: []
+        docker_nginx_volumes: []
+        docker_nginx_env: {}
+        docker_nginx_labels: {}
+        docker_nginx_log_options: {}
+        docker_nginx_conf_d: {}
+
+- name: Preflight cases
+  hosts: all
+  gather_facts: true
+  vars:
+    _preflight_cases:
+      - name: project name with uppercase
+        expect: "docker_nginx_project_name must be lowercase"
+        vars:
+          docker_nginx_project_name: "Nginx"
+      - name: empty image tag
+        expect: "docker_nginx_version must not be empty"
+        vars:
+          docker_nginx_version: ""
+      - name: ports not a list
+        expect: "docker_nginx_networks, docker_nginx_ports and docker_nginx_volumes must be lists"
+        vars:
+          docker_nginx_ports: "80:80"
+      - name: conf.d not a mapping
+        expect: "docker_nginx_conf_d must be mappings"
+        vars:
+          docker_nginx_conf_d: ["default.conf"]
+      - name: port mapping without a container port
+        expect: "docker_nginx_ports entries must be strings"
+        vars:
+          docker_nginx_ports: ["80"]
+      - name: port mapping given as a number
+        expect: "docker_nginx_ports entries must be strings"
+        vars:
+          docker_nginx_ports: [80]
+      - name: conf.d name that escapes the directory
+        expect: "docker_nginx_conf_d keys must be plain file names"
+        vars:
+          docker_nginx_conf_d:
+            "../evil.conf": "server {}"
+      - name: conf.d name without the .conf suffix
+        expect: "docker_nginx_conf_d keys must be plain file names"
+        vars:
+          docker_nginx_conf_d:
+            default: "server {}"
+      - name: verification URL that is not http
+        expect: "docker_nginx_verify_url must be an http:// or https:// URL"
+        vars:
+          docker_nginx_verify_url: "127.0.0.1/healthz"
+  tasks:
+    - name: Preflight case | run every invalid case
+      ansible.builtin.include_tasks: tasks/preflight_case.yml
+      loop: "{{ _preflight_cases }}"
+      loop_control:
+        label: "{{ item.name }}"
