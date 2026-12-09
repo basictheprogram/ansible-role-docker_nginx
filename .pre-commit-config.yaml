@@ -49,6 +49,8 @@ repos:
         language: system
         types: ["dockerfile"]
         entry: hadolint
+        # Not a real Dockerfile: it only gives Dependabot an image tag to update.
+        exclude: ^\.github/docker-pins/
 
   - repo: local
     hooks:
