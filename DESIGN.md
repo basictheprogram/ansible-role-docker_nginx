@@ -36,9 +36,12 @@ iterated on.
    loads the new files, so the reload is skipped then.
 4. **Pass-through for ports, volumes, env and labels.** Each is rendered as written, so the role
    needs no change for a new mapping or mount.
-5. **Image tag `stable`.** It follows the stable release line. With `pull: missing` a host keeps
-   its image until it is pulled again, so upgrades are explicit. Pin an exact tag for repeatable
-   deploys.
+5. **An exact image tag from the stable line.** A deploy is reproducible, and with
+   `pull: missing` a host keeps its image until the tag changes, so upgrades are explicit.
+   Dependabot cannot read the tag in `defaults/main.yml`, so `.github/docker-pins/Dockerfile`
+   carries the same tag for it to update, and CI fails when the two differ. Dependabot is told to
+   ignore minor and major bumps, because an odd minor version is a mainline release; moving to the
+   next stable line is done by hand.
 6. **`no-new-privileges`.** Set unconditionally on the service; nginx does not need to gain
    privileges.
 7. **Log rotation by default.** `json-file` with `max-size` and `max-file`, so container logs

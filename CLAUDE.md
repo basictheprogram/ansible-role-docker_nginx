@@ -93,7 +93,7 @@ flag the discrepancy and ask before fixing the design to match the code.
 
 ### Design notes
 
-See `DESIGN.md` — scope, what the role manages and does not manage, settled decisions (compose rather than `docker_container`, the role owns `conf.d`, reload rather than restart on config change, pass-through for ports/volumes/env/labels, the `stable` tag, `no-new-privileges`, log rotation), and open questions (TLS, hardening, replacing `nginx.conf`, image digest pinning).
+See `DESIGN.md` — scope, what the role manages and does not manage, settled decisions (compose rather than `docker_container`, the role owns `conf.d`, reload rather than restart on config change, pass-through for ports/volumes/env/labels, an exact stable-line image tag kept in step with `.github/docker-pins/Dockerfile`, `no-new-privileges`, log rotation), and open questions (TLS, hardening, replacing `nginx.conf`, image digest pinning).
 
 ### Secrets
 
@@ -107,7 +107,7 @@ Role-specific subsystem scopes: `preflight`, `network`, `install`, `service`, `v
 
 ### Settled decisions
 
-See `DESIGN.md`'s Decisions section — compose, the role owning `conf.d` (unlisted `.conf` files are removed), `nginx -t` then `nginx -s reload` on config change, pass-through variables, the `stable` tag, `no-new-privileges`, log rotation, and Docker as a prerequisite.
+See `DESIGN.md`'s Decisions section — compose, the role owning `conf.d` (unlisted `.conf` files are removed), `nginx -t` then `nginx -s reload` on config change, pass-through variables, an exact stable-line image tag kept in step with `.github/docker-pins/Dockerfile`, `no-new-privileges`, log rotation, and Docker as a prerequisite.
 
 ### Open questions
 

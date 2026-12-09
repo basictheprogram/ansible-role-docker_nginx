@@ -15,9 +15,9 @@ argument_specs:
           Container image.
       docker_nginx_version:
         type: str
-        default: "stable"
+        default: "1.30.9"
         description: >-
-          Image tag. The default follows the stable release line; pin an exact tag for reproducible deploys. The role pulls only a missing image, so a host keeps its image until it is pulled again.
+          Image tag. The default is an exact tag from the stable release line, kept current by Dependabot; the floating stable tag also works. The role pulls only a missing image, so a host keeps its image until the tag changes.
       docker_nginx_container_name:
         type: str
         default: "nginx"

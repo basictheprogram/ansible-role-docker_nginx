@@ -24,7 +24,7 @@ All variables are in `defaults/main.yml` and documented in `meta/argument_specs.
 
 | Variable | Default | Description |
 | :--- | :--- | :--- |
-| `docker_nginx_image` / `docker_nginx_version` | `nginx` / `stable` | Image and tag. Pin an exact tag for reproducible deploys. The role pulls only a missing image, so a host keeps its image until it is pulled again. |
+| `docker_nginx_image` / `docker_nginx_version` | `nginx` / `1.30.9` | Image and tag. The default is an exact tag from the stable release line. The role pulls only a missing image, so a host keeps its image until the tag changes. |
 | `docker_nginx_container_name` | `nginx` | Container name. |
 | `docker_nginx_project_name` | `nginx` | Compose project name. |
 | `docker_nginx_compose_dir` | `/opt/nginx` | Holds `compose.yml` and `conf.d/`. |
